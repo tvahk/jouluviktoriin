@@ -76,6 +76,7 @@ button:disabled{opacity:.4;cursor:default}
 .team input{flex:1;min-width:0;background:var(--night);border:1px solid var(--line);border-radius:10px;padding:.55em .8em}
 .team span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
 .team button{padding:.4em .8em}
+.team .pc{white-space:nowrap;color:var(--muted);font-size:15px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button[aria-pressed="true"]{background:var(--snow);color:var(--night);border-color:var(--snow)}
 .lobby{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
@@ -147,6 +148,12 @@ canvas.pix{width:min(44vh,420px);aspect-ratio:1;border-radius:18px;background:va
 .emo{position:fixed;bottom:6%;font-size:60px;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;animation:floatup 2.9s ease-out forwards}
 .emo small{font:600 14px var(--body);color:var(--snow);background:rgba(0,0,0,.5);padding:2px 9px;border-radius:99px;white-space:nowrap}
 @keyframes floatup{15%{transform:translateY(-8vh) scale(1.25)}to{transform:translateY(-72vh) rotate(10deg);opacity:0}}
+.opt{position:relative}
+.opt.bar{background-image:linear-gradient(90deg,rgba(255,201,77,.25) calc(var(--pc)*1%),transparent 0)}
+.opt .cnt{margin-left:auto;font:700 .9em var(--display);font-variant-numeric:tabular-nums;color:var(--flame)}
+.wall{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.wr{background:var(--snow);color:#1d2a26;padding:.3em .8em;border-radius:6px;font:600 clamp(16px,1.6vw,22px) var(--body);box-shadow:0 3px 0 rgba(0,0,0,.35);overflow-wrap:anywhere}
+label.small{display:block;margin-bottom:-10px}
 .jrow{display:flex;flex-direction:column;gap:8px}
 .chips button:disabled{opacity:.3}
 .awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;max-width:1100px}
@@ -242,6 +249,7 @@ const ROUNDS=[
   {k:"emoji",q:"Mis laul?",big:"🌨️ ❄️ ❄️ ❄️",a:"„Let It Snow“",alt:["let it snow let it snow let it snow","las sajab lund"]},
   {k:"emoji",q:"Mis laul?",big:"🎸 💃 🔄 🎄",a:"„Rockin’ Around the Christmas Tree“",alt:["rocking around the christmas tree","rockin around the christmas tree","rock around the christmas tree"],n:"Brenda Lee, 1958."}
  ]},
+ {name:"Kes seda ütles?",ic:"🕵️",t:1,who:1,intro:"Mängu alguses vastasite telefonis ankeedile. Nüüd on ekraanil kellegi vastus. Kelle oma see on? Enda vastuse eest punkti ei saa.",qs:[]},
  {name:"Tõsi või vale",ic:"⚖️",t:.5,tf:1,intro:"Kiirvoor, aega on poole vähem. Otsustage kiiresti: tõsi või vale?",qs:[
   {long:1,q:"Esimene laul, mida kosmoses mängiti, oli „Jingle Bells“ ehk „Aisakell“.",c:true,a:"Tõsi",n:"Gemini 6 astronaudid mängisid seda 1965. aasta detsembris suupilli ja kuljustega."},
   {long:1,q:"Jõuluvana punase kuue mõtles välja Coca-Cola reklaamiosakond.",c:false,a:"Vale",n:"Punases kuues jõuluvana joonistati juba 19. sajandil. Coca-Cola reklaamid tegid selle kuju alates 1931. aastast lihtsalt kuulsamaks."},
@@ -278,6 +286,11 @@ const ROUNDS=[
   {long:1,q:"Mitu minutit on Tallinnas talvisel pööripäeval päikesetõusust loojanguni?",a:"Umbes 363 minutit",num:363,n:"Ehk veidi üle 6 tunni. Päike tõuseb umbes kell 9.17 ja loojub umbes kell 15.20."}
  ]}
 ];
+
+const WHO=ROUNDS.findIndex(r=>r.who);
+const SVQ=["Mis on kõige veidram kingitus, mille oled saanud?","Mida sa lapsena jõuluvanalt kõige rohkem soovisid?","Mis on sinu salajane anne või oskus?"];
+const WARM={name:"Proovivoor",ic:"🧪",t:1,warm:1,qs:[{long:1,q:"Proovime järele! Mis värvi on jõuluvana kuub?",o:["Roheline","Punane","Sinine","Kollane"],c:1,n:"See oli proov ja punkte ei andnud. Nüüd läheb päriselt lahti."}]};
+const TIE={name:"Lisaküsimus",ic:"⚖️",t:1,close:1,tie:1,qs:[{long:1,q:"Viik! Otsustab lisaküsimus: mitu ruutkilomeetrit on Eesti pindala?",a:"45 339 km²",num:45339,n:"Võidab lähim pakkumine. Võrdse pakkumise korral see, kes vastas varem."}]};
 
 /* ---------- Abid ---------- */
 const P=new URLSearchParams(location.search),JOIN=P.get("r"),TEST=P.get("mq");
@@ -329,11 +342,11 @@ function roll(){if(!audio())return;const n=ac.sampleRate*.04|0,b=ac.createBuffer
 function fanfare(){if(!audio())return;const t=ac.currentTime;[[523,0],[659,.15],[784,.3],[1047,.45],[784,.7],[1047,.85]].forEach(([f,d])=>tone(f,t+d,d>.8?1.4:.3,.2))}
 
 /* ---------- Olek ---------- */
-const KEY="jouluviktoriin-2026-v3",VER="Versioon 8";
-const FRESH=()=>({phase:"setup",r:0,i:0,teams:["Päkapikud","Põhjapõdrad","Lumememmed"],secs:30,won:{},adj:[],mode:"paper",room:"",phones:{},ans:{},at:{},pt:{},av:[],jok:{},emo:{},q0:{},off:[],order:[]});
+const KEY="jouluviktoriin-2026-v4",VER="Versioon 10";
+const FRESH=()=>({phase:"setup",r:0,i:0,teams:["Päkapikud","Põhjapõdrad","Lumememmed"],secs:30,won:{},adj:[],mode:"paper",room:"",phones:{},ans:{},at:{},pt:{},av:[],jok:{},emo:{},q0:{},sp:null,sv:{},who:[],tbT:[],tbDone:false,grp:false,off:[],order:[]});
 let S=FRESH(),primary=null,nShown=5,rolling=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const ptsOf=k=>(ROUNDS[+k.split("-")[0]]||{}).pts||1;
+const ptsOf=k=>k[0]==="W"?0:(ROUNDS[+k.split("-")[0]]||{}).pts||1;
 const ptFor=(k,t)=>S.pt[k]&&S.pt[k][t]!=null?S.pt[k][t]:ptsOf(k);
 const ptFull=(k,t)=>ptFor(k,t)*(S.jok[t]===+k.split("-")[0]?2:1);
 const score=t=>Object.keys(S.won).reduce((s,k)=>s+(S.won[k].includes(t)?ptFull(k,t):0),0)+(S.adj[t]||0);
@@ -356,8 +369,8 @@ function awards(){const A=[],T=S.teams.map((n,t)=>t);if(!T.length)return A;
   if(mg>0)A.push(["🚀","Tagantjärele tõusja",T.filter(t=>g[t]===mg),"tõusis mängu teises pooles "+mg+" koha võrra"])}
  return A}
 const maxPts=()=>S.order.reduce((s,ri)=>s+ROUNDS[ri].qs.length*(ROUNDS[ri].speed||ROUNDS[ri].close?3:ROUNDS[ri].pts||1),0);
-const curR=()=>ROUNDS[S.order[S.r]]||ROUNDS[0];
-const curKey=()=>S.order[S.r]+"-"+S.i;
+const curR=()=>S.sp==="W"?WARM:S.sp==="T"?TIE:ROUNDS[S.order[S.r]]||ROUNDS[0];
+const curKey=()=>S.sp?S.sp+"-0":S.order[S.r]+"-"+S.i;
 const totalQ=()=>S.order.reduce((s,ri)=>s+ROUNDS[ri].qs.length,0);
 
 /* ---------- Telefonid (mängujuhi pool) ---------- */
@@ -374,14 +387,19 @@ function hostLink(i){if(!window.mqtt||!/^https?:/.test(location.protocol)){mqSta
  c.on("error",()=>{})}
 function pubState(){if(!mq||mqState!=="ok"||S.mode!=="phone")return;const R=curR(),Q=R.qs[S.i],k=curKey(),names={},sc={};
  for(const p in S.phones){const t=S.phones[p];names[p]=disp(t);sc[p]=score(t)}
- const st={ph:S.phase,rn:R.name,rno:S.r+1,names,sc,all:S.teams.map((n,t)=>[disp(t),score(t)])};
+ const st={ph:S.phase,pick:S.grp?S.teams:null,rn:R.name,rno:S.r+1,names,sc,all:S.teams.map((n,t)=>[disp(t),score(t)])};
+ if(S.phase==="survey"){st.svq=SVQ;st.svd={};for(const p in S.phones)if(S.sv[S.phones[p]])st.svd[p]=1}
+ if(S.phase==="q"||S.phase==="a"){st.no={};for(const p in S.phones){const t=S.phones[p];if((S.sp==="T"&&!S.tbT.includes(t)))st.no[p]="Lisaküsimus on ainult viigis olijatele. Hoia pöialt!";else if(Q.k==="who"&&Q.author===t)st.no[p]="See on sinu enda vastus. Hoia pokkerinägu!"}}
  if(S.phase==="intro"){st.jok=jokOK();st.jm={};st.ju={};for(const p in S.phones){const t=S.phones[p];if(S.jok[t]!=null)st.ju[p]=1;if(S.jok[t]===S.order[S.r])st.jm[p]=1}}
  if(S.phase==="final"){const aw=awards();st.aw={};for(const p in S.phones)st.aw[p]=aw.filter(a=>a[2].includes(S.phones[p])).map(a=>a[0]+" "+a[1])}
- if(S.phase==="q"||S.phase==="a")Object.assign(st,{key:k,qi:S.i+1,qn:R.qs.length,inp:inpOf(Q,R),q:Q.q,big:Q.big||"",emoji:Q.k==="emoji",h:Q.h||"",o:Q.o||null,open:S.phase==="q"&&tLeft>0,left:Math.ceil(tLeft),run:tRun});
+ if(S.phase==="q"||S.phase==="a")Object.assign(st,{key:k,qi:S.i+1,qn:R.qs.length,inp:inpOf(Q,R),q:Q.k==="who"?"Kes vastas küsimusele „"+Q.sub+"“ nii: „"+Q.say+"“?":Q.q,big:Q.big||"",emoji:Q.k==="emoji",warm:!!R.warm,h:Q.h||"",o:Q.o||null,open:S.phase==="q"&&tLeft>0,left:Math.ceil(tLeft),run:tRun});
  if(S.phase==="a"){st.ans=ansText(Q);st.n=Q.n||"";st.right={};st.got={};
   st.pts={};for(const p in S.phones){const t=S.phones[p],v=(S.ans[k]||{})[t];st.right[p]=(S.won[k]||[]).includes(t);st.pts[p]=st.right[p]?ptFull(k,t):0;if(v!=null)st.got[p]=showV(Q,R,v)}}
  try{mq.publish(base()+"/st",JSON.stringify(st),{retain:true,qos:1})}catch(e){}}
 function handleIn(m){if(S.mode!=="phone"||typeof m.pid!=="string")return;const pid=m.pid.slice(0,20);
+ if(m.t==="join"&&S.grp){const t=m.team|0,cur=S.phones[pid];if(!(m.team>=0)||!S.teams[t]||cur===t||(cur!=null&&S.teams[cur]&&S.phase!=="setup"))return;
+  S.phones[pid]=t;if(!S.av[t])S.av[t]=AV[t%AV.length];save();
+  if(S.phase==="setup"&&stage.contains(document.activeElement)&&document.activeElement.tagName==="INPUT"){drawCnt();pubState()}else if(S.phase==="q"||S.phase==="a"){drawGot();pubState()}else render();return}
  if(m.t==="join"){const name=String(m.name||"").trim().slice(0,24),av=AV[m.av|0]||AV[0];if(!name)return;let t=S.phones[pid];
   if(t==null||!S.teams[t]){const taken=new Set(Object.values(S.phones));t=S.teams.findIndex((n,i)=>!taken.has(i)&&strip(n)===strip(name));
    if(t<0){if(S.teams.length>=16)return;S.teams.push(name);t=S.teams.length-1}S.phones[pid]=t;S.av[t]=av}
@@ -389,13 +407,16 @@ function handleIn(m){if(S.mode!=="phone"||typeof m.pid!=="string")return;const p
   save();if(S.phase==="q"||S.phase==="a"){drawGot();pubState()}else render();return}
  if(m.t==="emo"){const t=S.phones[pid],now=Date.now();if(t==null||now-(emoAt[pid]||0)<350)return;emoAt[pid]=now;S.emo[t]=(S.emo[t]||0)+1;floatEmo(m.e|0,nm(t));return}
  if(m.t==="jok"){const t=S.phones[pid];if(t!=null&&S.phase==="intro"&&jokOK()&&S.jok[t]==null){S.jok[t]=S.order[S.r];save();render()}return}
- if(m.t==="ans"){const t=S.phones[pid];if(t==null||S.phase!=="q"||m.key!==curKey()||tLeft<=0)return;
+ if(m.t==="sv"){const t=S.phones[pid];if(t!=null&&S.phase==="survey"&&Array.isArray(m.a)){S.sv[t]=m.a.slice(0,SVQ.length).map(x=>String(x||"").trim().slice(0,60));save();render()}return}
+ if(m.t==="ans"){const t=S.phones[pid];if(t==null||S.phase!=="q"||m.key!==curKey()||tLeft<=0||(S.sp==="T"&&!S.tbT.includes(t)))return;
   (S.ans[m.key]=S.ans[m.key]||{})[t]=String(m.v).slice(0,60);(S.at[m.key]=S.at[m.key]||{})[t]=Date.now();save();drawGot()}}
 const EMO=["🎉","😂","😱","❤️","🎄","👏"],emoAt={};
 function floatEmo(i,name){if(calm||!EMO[i])return;const d=el("div","emo",EMO[i]);d.append(el("small",null,name));d.style.left=(6+Math.random()*82)+"%";document.body.append(d);setTimeout(()=>d.remove(),3000)}
 function autoAward(){const k=curKey(),R=curR(),Q=R.qs[S.i],A=S.ans[k];if(S.mode!=="phone"||S.won[k]||!A)return;const w=[];
+ if(R.tie){let best=null;for(const t in A){const n=numOf(A[t]);if(n==null||!S.tbT.includes(+t))continue;const d=Math.abs(n-Q.num),at=(S.at[k]||{})[t]||0;if(!best||d<best.d||(d===best.d&&at<best.at))best={t:+t,d,at}}
+  S.pt[k]={};S.won[k]=best?[best.t]:[];if(best)S.pt[k][best.t]=1;return}
  if(R.close){let best=Infinity;const d={};for(const t in A){const n=numOf(A[t]);if(n!=null){d[t]=Math.abs(n-Q.num);best=Math.min(best,d[t])}}S.pt[k]={};for(const t in d){const p=[3,2,1][Object.values(d).filter(x=>x<d[t]).length]||0;if(p){w.push(+t);S.pt[k][t]=p}}}
- else for(const t in A)if(judge(Q,R,A[t]))w.push(+t);
+ else for(const t in A)if(judge(Q,R,A[t])&&+t!==Q.author)w.push(+t);
  if(R.speed){const at=S.at[k]||{};S.pt[k]={};[...w].sort((x,y)=>(at[x]||0)-(at[y]||0)).forEach((t,i)=>{S.pt[k][t]=[3,2][i]||1})}
  S.won[k]=w}
 function drawGot(){const g=document.getElementById("got");if(!g)return;const A=S.ans[curKey()]||{},n=Object.keys(A).length;
@@ -435,24 +456,40 @@ function go(patch){hush();tRun=false;const was=S.phase;Object.assign(S,patch);co
  save();render();
  if(S.phase==="q"&&Q.k!=="mel"&&Q.k!=="notes")startTimer();
  if(S.phase==="final"){burst();fanfare()}}
-function next(){const R=curR();
+function afterQ(){const R=curR();
+ if(S.sp==="W")return S.mode==="phone"&&S.order.includes(WHO)?go({phase:"survey",sp:null,i:0}):go({phase:"intro",sp:null,r:0,i:0});
+ if(S.sp==="T")return go({phase:"final",sp:null,tbDone:true,i:0});
+ return S.i+1<R.qs.length?go({phase:"q",i:S.i+1}):go({phase:"scores"})}
+function buildWho(){const pool=[];for(let pi=0;pi<SVQ.length;pi++){const seen={};for(const t in S.sv){const a=String((S.sv[t]||[])[pi]||"").trim();if(a&&S.teams[t]){const k=strip(a);(seen[k]=seen[k]||[]).push({t:+t,pi,a})}}
+  for(const k in seen)if(seen[k].length===1)pool.push(seen[k][0])}
+ const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};sh(pool);
+ const used={},usedP={},out=[];
+ while(out.length<5&&pool.length){pool.sort((x,y)=>((used[x.t]||0)-(used[y.t]||0))||((usedP[x.pi]||0)-(usedP[y.pi]||0)));const e=pool.shift();used[e.t]=(used[e.t]||0)+1;usedP[e.pi]=(usedP[e.pi]||0)+1;
+  const others=sh(S.teams.map((n,t)=>t).filter(t=>t!==e.t)).slice(0,3),opts=sh([e.t,...others]);
+  out.push({k:"who",long:1,q:"Kes vastas nii?",sub:SVQ[e.pi],say:e.a,o:opts.map(nm),c:opts.indexOf(e.t),author:e.t})}
+ S.who=S.teams.length>=3?out:[];ROUNDS[WHO].qs=S.who;if(!S.who.length)S.order=S.order.filter(x=>x!==WHO)}
+function topTie(){const sc=S.teams.map((n,t)=>score(t)),mx=Math.max(...sc);return mx>0?S.teams.map((n,t)=>t).filter(t=>sc[t]===mx):[]}
+function next(){
+ if(S.phase==="survey"){buildWho();return go({phase:"intro",r:0,i:0})}
  if(S.phase==="intro")return go({phase:"q",i:0});
  if(S.phase==="q")return go({phase:"a"});
- if(S.phase==="a")return S.i+1<R.qs.length?go({phase:"q",i:S.i+1}):go({phase:"scores"});
- if(S.phase==="scores")return S.r+1<S.order.length?go({phase:"intro",r:S.r+1,i:0}):go({phase:"final"})}
+ if(S.phase==="a")return afterQ();
+ if(S.phase==="scores"){if(S.r+1<S.order.length)return go({phase:"intro",r:S.r+1,i:0});
+  const tt=topTie();return tt.length>1&&!S.tbDone?go({phase:"q",sp:"T",i:0,tbT:tt}):go({phase:"final"})}}
 function back(){
+ if(S.sp)return S.phase==="a"?go({phase:"q"}):S.sp==="T"?go({phase:"scores",sp:null}):null;
  if(S.phase==="a")return go({phase:"q"});
  if(S.phase==="q")return S.i>0?go({phase:"q",i:S.i-1}):go({phase:"intro"});
  if(S.phase==="scores")return go({phase:"q",i:curR().qs.length-1});
  if(S.phase==="final")return go({phase:"scores"});
  if(S.phase==="intro"&&S.r>0)return go({phase:"scores",r:S.r-1,i:0})}
-const backBtn=()=>{const b=btn("Tagasi","ghost",back);b.disabled=S.phase==="intro"&&S.r===0;return b};
+const backBtn=()=>{const b=btn("Tagasi","ghost",back);b.disabled=(S.phase==="intro"&&S.r===0)||(S.sp==="W"&&S.phase==="q");return b};
 
-function drawProg(){prog.replaceChildren();prog.hidden=S.phase==="setup";if(prog.hidden)return;let done=0;
+function drawProg(){prog.replaceChildren();prog.hidden=S.phase==="setup"||S.phase==="survey"||!!S.sp;if(prog.hidden)return;let done=0;
  S.order.forEach((ri,pos)=>{const R=ROUNDS[ri],g=el("div","pg"+(pos===S.r&&S.phase!=="final"?" cur":""));g.title=(pos+1)+". "+R.name;
   R.qs.forEach((q,i)=>{const isNow=pos===S.r&&i===S.i&&(S.phase==="q"||S.phase==="a");
    const isDone=S.phase==="final"||pos<S.r||(pos===S.r&&(S.phase==="scores"||i<S.i||(i===S.i&&S.phase==="a")));if(isDone)done++;
-   const b=btn("",isNow?"now":isDone?"done":"",()=>go({phase:"q",r:pos,i}));b.setAttribute("aria-label",(pos+1)+". voor, "+R.name+", küsimus "+(i+1));b.title=R.name+", küsimus "+(i+1);g.append(b)});
+   const b=btn("",isNow?"now":isDone?"done":"",()=>go({phase:"q",sp:null,r:pos,i}));b.setAttribute("aria-label",(pos+1)+". voor, "+R.name+", küsimus "+(i+1));b.title=R.name+", küsimus "+(i+1);g.append(b)});
   prog.append(g)});
  prog.append(el("span","cnt","Tehtud "+done+"/"+totalQ()+". Klõpsa täpil, et hüpata"))}
 
@@ -461,18 +498,21 @@ function stripBar(){const s=el("div","strip"),top=Math.max(0,...S.teams.map((n,t
 let armed=false;
 function render(){stage.replaceChildren();stage.className="";timerEl=null;pixEl=null;primary=null;resetBtn.hidden=S.phase==="setup";armed=false;resetBtn.textContent="Uus mäng";
  const R=curR();
- where.textContent=S.phase==="setup"?"":S.phase==="final"?"Lõpptulemus":(S.r+1)+". voor "+S.order.length+"-st: "+R.name;
- drawProg();({setup:vSetup,intro:vIntro,q:vQuestion,a:vQuestion,scores:vScores,final:vFinal})[S.phase]();
+ where.textContent=S.phase==="setup"?"":S.phase==="final"?"Lõpptulemus":S.phase==="survey"?"Ankeet":S.sp?R.name:(S.r+1)+". voor "+S.order.length+"-st: "+R.name;
+ drawProg();({setup:vSetup,survey:vSurvey,intro:vIntro,q:vQuestion,a:vQuestion,scores:vScores,final:vFinal})[S.phase]();
  stage.scrollTop=0;pubState()}
 
 function removeTeam(t){S.teams.splice(t,1);S.av.splice(t,1);for(const p in S.phones){if(S.phones[p]===t)delete S.phones[p];else if(S.phones[p]>t)S.phones[p]--}save();render()}
-function setMode(m){if(m===S.mode)return;S.mode=m;S.phones={};if(m==="phone")S.teams=[];else if(S.teams.length<2)S.teams=FRESH().teams;save();render()}
+const cntOf=t=>Object.values(S.phones).filter(x=>x===t).length;
+function drawCnt(){S.teams.forEach((n,t)=>{const e=document.getElementById("cnt-"+t);if(e)e.textContent="📱 "+cntOf(t)})}
+function setGrp(v){if(!!S.grp===v)return;S.grp=v;S.phones={};S.av=[];S.teams=v?["Paar 1","Paar 2","Paar 3"]:[];save();render()}
+function setMode(m){if(m===S.mode)return;S.mode=m;S.phones={};S.av=[];S.grp=false;if(m==="phone")S.teams=[];else if(S.teams.length<2)S.teams=FRESH().teams;save();render()}
 
 function vSetup(){const g=el("div","setup"),L=el("div"),C=el("div","card");
- const on=ROUNDS.map((r,i)=>i).filter(i=>!S.off.includes(i)),nq=on.reduce((s,i)=>s+ROUNDS[i].qs.length,0);
+ const on=ROUNDS.map((r,i)=>i).filter(i=>!S.off.includes(i)&&!(i===WHO&&S.mode!=="phone")),nq=on.reduce((s,i)=>s+(i===WHO?5:ROUNDS[i].qs.length),0);
  L.append(el("p","eyebrow","Jõulud 2026"));const h=el("h1");h.append("🎄 Jõulu",el("em",null,"viktoriin"));L.append(h);
  const rl=el("p","small",on.length+" vooru, "+nq+" küsimust. Klõpsake voorul, et see vahele jätta.");rl.style.marginTop="24px";L.append(rl);
- const ul=el("div","rounds");ROUNDS.forEach((r,i)=>{const b=btn((i+1)+". "+r.name,null,()=>{S.off=S.off.includes(i)?S.off.filter(x=>x!==i):[...S.off,i];save();render()});b.setAttribute("aria-pressed",!S.off.includes(i));ul.append(b)});L.append(ul);
+ const ul=el("div","rounds");ROUNDS.forEach((r,i)=>{const b=btn((i+1)+". "+r.name+(i===WHO&&S.mode!=="phone"?" (ainult telefoniga)":""),null,()=>{S.off=S.off.includes(i)?S.off.filter(x=>x!==i):[...S.off,i];save();render()});b.setAttribute("aria-pressed",on.includes(i));b.disabled=i===WHO&&S.mode!=="phone";ul.append(b)});L.append(ul);
 
  C.append(el("h2",null,"Kuidas vastatakse?"));
  const ms=el("div","seg");[["paper","Paberil"],["phone","Telefoniga (QR)"]].forEach(([m,t])=>{const b=btn(t,null,()=>setMode(m));b.setAttribute("aria-pressed",S.mode===m);ms.append(b)});C.append(ms);
@@ -481,16 +521,28 @@ function vSetup(){const g=el("div","setup"),L=el("div"),C=el("div","card");
    inp.addEventListener("input",()=>{S.teams[t]=inp.value;save()});row.append(inp);
    if(S.teams.length>2)row.append(btn("Eemalda",null,()=>removeTeam(t)));C.append(row)});
   if(S.teams.length<12)C.append(btn("Lisa võistkond",null,()=>{S.teams.push("Võistkond "+(S.teams.length+1));save();render()}))}
- else if(mqState==="ok"){const lb=el("div","lobby"),info=el("div","joined");lb.append(qrCanvas(joinURL(),230),info);
-  info.append(el("strong",null,"Skaneeri kood telefoniga ja kirjuta oma nimi"),el("span","url",joinURL()),el("span","small",S.teams.length?"Liitunud "+S.teams.length+":":"Ootan esimesi mängijaid…"));
-  S.teams.forEach((n,t)=>{const row=el("div","team");row.append(el("span",null,nm(t)),btn("Eemalda",null,()=>removeTeam(t)));info.append(row)});C.append(lb)}
+ else if(mqState==="ok"){C.append(el("h2",null,"Kes mängivad?"));const gs=el("div","seg");[[false,"Igaüks eraldi"],[true,"Paarides või võistkondades"]].forEach(([v,t])=>{const b=btn(t,null,()=>setGrp(v));b.setAttribute("aria-pressed",!!S.grp===v);gs.append(b)});C.append(gs);
+  const lb=el("div","lobby"),info=el("div","joined");lb.append(qrCanvas(joinURL(),230),info);
+  if(S.grp){info.append(el("strong",null,"Pange paarid kirja. Mängijad skaneerivad koodi ja valivad oma paari."),el("span","url",joinURL()));
+   S.teams.forEach((n,t)=>{const row=el("div","team"),inp=el("input");inp.id="team-"+t;inp.value=n;inp.maxLength=24;inp.setAttribute("aria-label","Paari "+(t+1)+" nimi");inp.addEventListener("input",()=>{S.teams[t]=inp.value;save();pubState()});
+    const c=el("small","pc","📱 "+cntOf(t));c.id="cnt-"+t;c.title="Liitunud telefone";row.append(inp,c);if(S.teams.length>2)row.append(btn("Eemalda",null,()=>removeTeam(t)));info.append(row)});
+   if(S.teams.length<12)info.append(btn("Lisa paar",null,()=>{S.teams.push("Paar "+(S.teams.length+1));save();render()}));
+   info.append(el("span","small","Paari mõlemad liikmed võivad liituda oma telefoniga. Arvesse läheb paari viimati saadetud vastus."))}
+  else{info.append(el("strong",null,"Skaneeri kood telefoniga ja kirjuta oma nimi"),el("span","url",joinURL()),el("span","small",S.teams.length?"Liitunud "+S.teams.length+":":"Ootan esimesi mängijaid…"));
+   S.teams.forEach((n,t)=>{const row=el("div","team");row.append(el("span",null,nm(t)),btn("Eemalda",null,()=>removeTeam(t)));info.append(row)})}
+  C.append(lb)}
  else C.append(el("p","small",mqState==="try"?"Loon ühendust telefonide jaoks…":"Telefoniga vastamine töötab siis, kui viktoriin on avatud oma veebiaadressilt (näiteks GitHub Pages) ja internet on olemas. Praegu saab mängida paberiga."));
  C.append(el("h2",null,"Aeg küsimuse kohta"));
  const seg=el("div","seg");[20,30,45,60].forEach(v=>{const b=btn(v+" s",null,()=>{S.secs=v;save();render()});b.setAttribute("aria-pressed",S.secs===v);seg.append(b)});C.append(seg);
- C.append(el("p","small","Nuputamises on aega kaks korda rohkem, tõsi-või-vale voorus poole vähem."));
- const ok=on.length>0&&(S.mode==="phone"?S.teams.length>=1&&mqState==="ok":S.teams.length>=2);
- const start=()=>{if(!ok)return;audio();S.teams=S.teams.map((n,t)=>n.trim()||"Võistkond "+(t+1));go({phase:"intro",r:0,i:0,won:{},adj:[],ans:{},at:{},pt:{},jok:{},emo:{},q0:{},order:on})};
+ C.append(el("p","small","Nuputamises on aega kaks korda rohkem, tõsi-või-vale voorus poole vähem. Mäng algab proovivooruga, mis punkte ei anna."));
+ const ok=on.length>0&&(S.mode==="phone"?S.teams.length>=(S.grp?2:1)&&mqState==="ok":S.teams.length>=2);
+ const start=()=>{if(!ok)return;audio();S.teams=S.teams.map((n,t)=>n.trim()||"Võistkond "+(t+1));ROUNDS[WHO].qs=[];go({phase:"q",sp:"W",r:0,i:0,won:{},adj:[],ans:{},at:{},pt:{},jok:{},emo:{},q0:{},sv:{},who:[],tbT:[],tbDone:false,order:on})};
  const sb=btn("Alusta mängu","primary",start);sb.disabled=!ok;C.append(sb,el("p","small",VER));primary=start;g.append(L,C);stage.append(g)}
+
+function vSurvey(){const done=S.teams.map((n,t)=>!!S.sv[t]),nd=done.filter(Boolean).length;stage.className="in";
+ stage.append(el("div","ric","📝"),el("p","eyebrow","Enne kui alustame"),el("h1","headline","Ankeet"),el("p","lead","Vastake oma telefonis kolmele küsimusele. Hiljem tuleb voor, kus peab ära arvama, kes mida vastas. Ärge oma vastuseid teistele näidake!"));
+ const ch=el("div","chips");S.teams.forEach((n,t)=>{const b=el("button",null,(done[t]?"✅ ":"⏳ ")+nm(t));b.type="button";b.disabled=true;b.style.opacity=done[t]?1:.5;ch.append(b)});stage.append(ch,el("p","small","Vastanud "+nd+"/"+S.teams.length+(S.teams.length<3?". Selle vooru jaoks on vaja vähemalt kolme mängijat, muidu jääb see vahele.":"")));
+ const r=el("div","row");r.append(btn(nd<S.teams.length?"Alusta ilma ülejäänuteta":"Alustame!","primary",next));stage.append(r);primary=next}
 
 function vIntro(){const R=curR(),secs=Math.round(S.secs*R.t);stage.className="in";
  if(!calm)stage.append(el("div","sleigh","🦌🦌🦌🛷🎅"));
@@ -511,9 +563,13 @@ function vQuestion(){const R=curR(),Q=R.qs[S.i],shown=S.phase==="a",key=curKey()
  if(Q.k==="big"||Q.k==="emoji"){L.append(el("p","hint",Q.q));const b=el("div","big"+(Q.k==="emoji"?" emoji":""));
   if(Q.k==="emoji")Q.big.split(" ").forEach((e,i)=>{const s=el("span",null,e);s.style.animationDelay=(shown?0:.25+i*.22)+"s";b.append(s)});else b.textContent=Q.big;
   L.append(b);if(Q.h)L.append(el("p","hint","Vihje: "+Q.h))}
+ else if(Q.k==="who"){L.append(el("p","hint",Q.sub),el("h2","qtext","„"+Q.say+"“"),el("p","hint",Q.q))}
  else if(Q.k==="pix"){L.append(el("h2","qtext",Q.q));pixSetup(Q.pic);pixEl=el("canvas","pix");pixEl.width=pixEl.height=480;pixEl.setAttribute("role","img");pixEl.setAttribute("aria-label","Udune pilt");L.append(pixEl);drawPix(shown)}
  else L.append(el("h2","qtext"+(Q.long?" long":""),Q.q));
- if(Q.o){const ol=el("div","opts");Q.o.forEach((t,j)=>{const d=el("div","opt"+(shown&&j===Q.c?" right":shown?" dim":""));d.append(el("b","ltr","ABCD"[j]),el("span",null,t));ol.append(d)});L.append(ol)}
+ const vals=Object.values(A);
+ if(Q.o){const ol=el("div","opts"),bars=shown&&S.mode==="phone"&&vals.length;Q.o.forEach((t,j)=>{const d=el("div","opt"+(shown&&j===Q.c?" right":shown?" dim":""));d.append(el("b","ltr","ABCD"[j]),el("span",null,t));
+   if(bars){const c=vals.filter(v=>+v===j).length;d.classList.add("bar");d.style.setProperty("--pc",Math.round(c/vals.length*100));d.append(el("span","cnt",String(c)))}ol.append(d)});L.append(ol)}
+ if(R.tie)L.append(el("p","small","Vastavad ainult viigis olijad: "+S.tbT.map(nm).join(", ")));
  if(Q.k==="mel"){const r=el("div","row");
   r.append(btn("Mängi tagurpidi",shown?null:"primary",()=>{playSeq([...MEL[Q.m]].reverse());if(!shown)startTimer()}));
   if(shown)r.append(btn("Mängi õigetpidi","primary",()=>playSeq(MEL[Q.m])));
@@ -523,15 +579,18 @@ function vQuestion(){const R=curR(),Q=R.qs[S.i],shown=S.phase==="a",key=curKey()
   else r.append(btn("Mängi terve viis","primary",()=>playSeq(all)));
   r.append(btn("Vaikus",null,hush));L.append(r)}
  if(!shown){if(S.mode==="phone"){const gp=el("p","small");gp.id="got";L.append(gp)}
-  const r=el("div","row");r.append(btn("Näita vastust",Q.k==="mel"||Q.k==="notes"?null:"primary",next),backBtn(),btn("Jäta vahele","ghost",()=>S.i+1<R.qs.length?go({phase:"q",i:S.i+1}):go({phase:"scores"})));L.append(r);primary=next}
+  const r=el("div","row");r.append(btn("Näita vastust",Q.k==="mel"||Q.k==="notes"?null:"primary",next),backBtn(),btn("Jäta vahele","ghost",afterQ));L.append(r);primary=next}
  else{const a=el("div","answer");const av=el("div","a");if(Q.o)av.append(el("b","ltr","ABCD"[Q.c]),Q.o[Q.c]);else av.textContent=Q.a;a.append(el("span","small","Õige vastus"),av);if(Q.n)a.append(el("div","n",Q.n));L.append(a);
-  L.append(el("p","small",(R.close?"Kes pakkus kõige lähemale? Iga klõps muudab punkte: 3, 2, 1, 0.":R.speed?"Kes vastas õigesti ja kui kiiresti? Iga klõps muudab punkte: 3, 2, 1, 0.":"Kes vastas õigesti?")+(S.mode==="phone"?" Telefonivastused on juba hinnatud, klõpsuga saab parandada.":"")));
+  if(S.mode==="phone"&&R.tf&&vals.length)L.append(el("p","small","Tõsi vastas "+vals.filter(v=>v==="T").length+", vale vastas "+vals.filter(v=>v==="V").length+"."));
+  if(S.mode==="phone"&&!Q.o&&!R.tf){const seen=new Set(),wr=[];for(const t in A){if((S.won[key]||[]).includes(+t))continue;const k2=strip(A[t]);if(k2&&!seen.has(k2)){seen.add(k2);wr.push(A[t])}}
+   if(wr.length){const wl=el("div","wall");wl.append(el("span","small","Pakuti ka:"));wr.sort(()=>Math.random()-.5).forEach((x,i)=>{const c=el("span","wr",x);c.style.transform="rotate("+((i%2?1:-1)*(1+i%3))+"deg)";wl.append(c)});L.append(wl)}}
+  L.append(el("p","small",(R.tie?"Kes võitis lisaküsimuse? Võitja saab ühe punkti.":R.warm?"Proovivoor: punkte ei anta.":R.close?"Kes pakkus kõige lähemale? Iga klõps muudab punkte: 3, 2, 1, 0.":R.speed?"Kes vastas õigesti ja kui kiiresti? Iga klõps muudab punkte: 3, 2, 1, 0.":"Kes vastas õigesti?")+(S.mode==="phone"?" Telefonivastused on juba hinnatud, klõpsuga saab parandada.":"")));
   const ch=el("div","chips");S.teams.forEach((n,t)=>{const b=btn("",null,()=>{const w=new Set(S.won[key]||[]);
-    if(R.speed||R.close){const cur=w.has(t)?ptFor(key,t):0,nx=cur===0?3:cur-1;S.pt[key]=S.pt[key]||{};if(nx){w.add(t);S.pt[key][t]=nx}else{w.delete(t);delete S.pt[key][t]}}
+    if((R.speed||R.close)&&!R.tie){const cur=w.has(t)?ptFor(key,t):0,nx=cur===0?3:cur-1;S.pt[key]=S.pt[key]||{};if(nx){w.add(t);S.pt[key][t]=nx}else{w.delete(t);delete S.pt[key][t]}}
     else w.has(t)?w.delete(t):w.add(t);S.won[key]=[...w];save();render()});
    b.append(el("b",null,nm(t)));if(S.mode==="phone")b.append(": "+(A[t]!=null?showV(Q,R,A[t]):"vastamata"));
-   const on=(S.won[key]||[]).includes(t);if(on&&(ptFull(key,t)>1||R.speed||R.close))b.append(" +"+ptFull(key,t));b.setAttribute("aria-pressed",on);ch.append(b)});L.append(ch);
-  const last=S.i+1===R.qs.length,r=el("div","row");r.append(btn(last?"Vooru punktiseis":"Järgmine küsimus","primary",next),backBtn());L.append(r);primary=next}
+   const on=(S.won[key]||[]).includes(t);if(on&&!R.warm&&(ptFull(key,t)>1||R.speed||R.close))b.append(" +"+ptFull(key,t));b.setAttribute("aria-pressed",on);ch.append(b)});L.append(ch);
+  const last=S.i+1===R.qs.length,r=el("div","row");r.append(btn(R.warm?"Alustame päriselt":R.tie?"Kuuluta võitja":last?"Vooru punktiseis":"Järgmine küsimus","primary",next),backBtn());L.append(r);primary=next}
  g.append(L);if(!shown)g.append(timerBox());
  stage.append(g,stripBar());drawGot()}
 
@@ -556,23 +615,34 @@ function vFinal(){const sc=S.teams.map((n,t)=>score(t)),max=Math.max(...sc),win=
 /* ---------- Telefoni vaade ---------- */
 function phoneApp(){document.body.classList.add("phone");resetBtn.hidden=true;prog.hidden=true;
  const room=JOIN.replace(/[^a-z0-9]/gi,"").slice(0,12),pbase="jv26/"+room;
- let pid="",name="",av=Math.random()*AV.length|0;try{pid=localStorage.getItem("jv-pid")||"";name=localStorage.getItem("jv-name-"+room)||"";const a=localStorage.getItem("jv-av");if(a!=null&&AV[+a])av=+a}catch(e){}
+ let pid="",name="",team=null,acked=false,av=Math.random()*AV.length|0;try{pid=localStorage.getItem("jv-pid")||"";name=localStorage.getItem("jv-name-"+room)||"";const tv=localStorage.getItem("jv-team-"+room);if(tv!=null&&tv!=="")team=+tv;const a=localStorage.getItem("jv-av");if(a!=null&&AV[+a])av=+a}catch(e){}
  if(!pid){pid=rand(12);try{localStorage.setItem("jv-pid",pid)}catch(e){}}
- let st=null,c=null,up=false,sig=null,sent={},draft="",endAt=0,lastJoin=0;
+ let st=null,c=null,up=false,sig=null,sent={},draft="",endAt=0,lastJoin=0,svDraft=[];
  const pub=o=>{if(c&&up)try{c.publish(pbase+"/in",JSON.stringify(Object.assign({pid},o)),{qos:1})}catch(e){}};
- const sayJoin=()=>{if(name&&Date.now()-lastJoin>2500){lastJoin=Date.now();pub({t:"join",name,av})}};
+ const sayJoin=()=>{if(st&&st.pick&&team==null)return;if(name&&Date.now()-lastJoin>2500){lastJoin=Date.now();pub({t:"join",name,av,team})}};
  const send=v=>{sent[st.key]=v;pub({t:"ans",key:st.key,v})};
  function draw(){const me=st&&st.names?st.names[pid]:null,pts=st&&st.sc?st.sc[pid]:null;
-  const s=[up,name,st&&st.ph,st&&st.key,st&&st.open,st&&st.right&&st.right[pid],st&&st.pts&&st.pts[pid],st&&st.jm&&st.jm[pid],st&&st.ju&&st.ju[pid],st&&st.ph!=="q"&&st.ph!=="a"?JSON.stringify(st.all):"",st&&st.aw?JSON.stringify(st.aw[pid]):"",me,pts].join("|");
+  if(st&&!st.pick&&team!=null){team=null;try{localStorage.removeItem("jv-team-"+room)}catch(e){}}
+  const nj=!name||!!(st&&st.pick&&team==null);
+  const s=nj?"join|"+up+"|"+(st?JSON.stringify(st.pick||0):"nost"):[up,name,st&&st.ph,st&&st.key,st&&st.open,st&&st.right&&st.right[pid],st&&st.pts&&st.pts[pid],st&&st.jm&&st.jm[pid],st&&st.ju&&st.ju[pid],st&&st.svd&&st.svd[pid],st&&st.no&&st.no[pid],st&&st.ph!=="q"&&st.ph!=="a"?JSON.stringify(st.all):"",st&&st.aw?JSON.stringify(st.aw[pid]):"",me,pts].join("|");
   if(s===sig)return;sig=s;stage.replaceChildren();stage.className="in";
   where.textContent=name?(me||name)+(pts!=null?": "+pts+" p":""):"";
-  if(!name){stage.append(el("p","eyebrow","Jõuluviktoriin"),el("h1","headline","Liitu mänguga"),el("p","lead","Kirjuta oma nimi või võistkonna nimi."));
+  if(nj){where.textContent="";stage.append(el("p","eyebrow","Jõuluviktoriin"));
+   if(!st){stage.append(el("p","lead",up?"Ootan mängujuhti…":"Ühendan…"));return}
+   if(st.pick){stage.append(el("h1","headline","Vali oma paar"),el("p","lead","Mängujuht on paarid ette valmistanud. Paari mõlemad liikmed võivad liituda oma telefoniga."));
+    const w=el("div","pbtns");st.pick.forEach((n,i)=>w.append(btn(String(n)||"Paar "+(i+1),null,()=>{team=i;name=String(n)||"Paar "+(i+1);try{localStorage.setItem("jv-name-"+room,name);localStorage.setItem("jv-team-"+room,i)}catch(e){}lastJoin=0;sayJoin();draw()})));
+    stage.append(w,el("p","small",VER));return}
+   stage.append(el("h1","headline","Liitu mänguga"),el("p","lead","Kirjuta oma nimi või võistkonna nimi."));
    const inp=el("input","pin");inp.id="pname";inp.maxLength=24;inp.placeholder="Nimi";inp.setAttribute("aria-label","Nimi");
    const goJoin=()=>{const v=inp.value.trim();if(!v)return;name=v;try{localStorage.setItem("jv-name-"+room,v)}catch(e){}lastJoin=0;sayJoin();draw()};
    inp.addEventListener("keydown",e=>{if(e.key==="Enter")goJoin()});
    const pk=el("div","avs");AV.forEach((a,i)=>{const b=btn(a,null,()=>{av=i;try{localStorage.setItem("jv-av",i)}catch(e){}[...pk.children].forEach((x,j)=>x.setAttribute("aria-pressed",j===i))});b.setAttribute("aria-pressed",i===av);b.setAttribute("aria-label","Vali tegelane "+a);pk.append(b)});
    stage.append(inp,el("p","small","Vali endale tegelane:"),pk,btn("Liitu","primary",goJoin),el("p","small",VER));return}
   if(!st){stage.append(el("p","lead",up?"Ootan mängujuhti…":"Ühendan…"));return}
+  if(st.ph==="survey"){stage.append(el("p","eyebrow","Ankeet"));
+   if(st.svd&&st.svd[pid]){stage.append(el("div","result yes","Vastused käes!"),el("p","lead","Oota teisi. Ära oma vastuseid kellelegi ütle."));return}
+   stage.append(el("p","lead","Vasta ausalt ja lühidalt. Hiljem arvavad teised, kes mida vastas."));const ins=(st.svq||[]).map((q,i)=>{const lb=el("label","small",q);lb.htmlFor="sv"+i;const inp=el("input","pin");inp.id="sv"+i;inp.maxLength=60;inp.value=(svDraft[i]||"");inp.addEventListener("input",()=>{svDraft[i]=inp.value});stage.append(lb,inp);return inp});
+   const note=el("p","small","");stage.append(btn("Saada vastused","primary",()=>{const a=ins.map(x=>x.value.trim());if(a.some(x=>!x)){note.textContent="Palun vasta kõigile kolmele küsimusele.";return}pub({t:"sv",a})}),note);return}
   if(st.ph==="setup"){stage.append(el("p","eyebrow","Oled mängus"),el("h1","headline",me||name),el("p","lead","Mäng algab varsti. Vaata suurt ekraani."));return}
   if(st.ph==="intro"){stage.append(el("p","eyebrow",st.rno+". voor"),el("h1","headline",st.rn),el("p","lead","Voor algab kohe. Vaata suurt ekraani."));
    if(st.jm&&st.jm[pid])stage.append(el("div","result yes","🃏 Jokker mängus!"),el("p","small","Selle vooru punktid lähevad sulle topelt."));
@@ -582,6 +652,7 @@ function phoneApp(){document.body.classList.add("phone");resetBtn.hidden=true;pr
   if(st.ph==="q"||st.ph==="a"){stage.append(el("p","eyebrow",st.rn+", "+st.qi+"/"+st.qn),el("h2","qtext",st.q));
    if(st.big)stage.append(el("div","big",st.big));if(st.h)stage.append(el("p","hint","Vihje: "+st.h))}
   if(st.ph==="q"){const left=el("p");left.id="pleft";stage.append(left);
+   if(st.no&&st.no[pid]){stage.append(el("p","lead",st.no[pid]));return}
    if(!st.open){stage.append(el("p","lead",sent[st.key]!=null?"Aeg on läbi. Sinu vastus läks kirja.":"Aeg on läbi."));return}
    const note=el("p","small",sent[st.key]!=null?"Vastus saadetud. Võid seda muuta, kuni aega on.":"");
    const pick=(wrap,v,b)=>{send(v);[...wrap.children].forEach(x=>x.setAttribute("aria-pressed",x===b));note.textContent="Vastus saadetud. Võid seda muuta, kuni aega on."};
@@ -592,7 +663,7 @@ function phoneApp(){document.body.classList.add("phone");resetBtn.hidden=true;pr
     const go2=()=>{const v=inp.value.trim();if(!v)return;send(v);note.textContent="Vastus saadetud: "+v+". Võid seda muuta, kuni aega on."};
     inp.addEventListener("keydown",e=>{if(e.key==="Enter")go2()});stage.append(inp,btn("Saada vastus","primary",go2))}
    stage.append(note);return}
-  if(st.ph==="a"){draft="";const ok=st.right&&st.right[pid],np=st.pts&&st.pts[pid];stage.append(el("div","result "+(ok?"yes":"no"),ok?(np>1?"+"+np+" punkti!":"Punkt!"):"Seekord ei tulnud"));
+  if(st.ph==="a"){draft="";const ok=st.right&&st.right[pid],np=st.pts&&st.pts[pid];stage.append(el("div","result "+(ok?"yes":"no"),st.no&&st.no[pid]?"👀":ok?(np>1?"+"+np+" punkti!":st.warm?"Õige! See oli proov.":"Punkt!"):st.warm?"Vale, aga see oli proov.":"Seekord ei tulnud"));
    const a=el("div","answer");a.append(el("span","small","Õige vastus"),el("div","a",st.ans));if(st.n)a.append(el("div","n",st.n));stage.append(a,
     el("p","lead",st.got&&st.got[pid]!=null?"Sinu vastus: "+st.got[pid]:"Sa ei vastanud sellele küsimusele."));return}
   stage.append(el("p","eyebrow",st.ph==="final"?"Lõpptulemus":"Pärast "+st.rno+". vooru"),el("h1","headline","Punktiseis"));
@@ -606,12 +677,13 @@ function phoneApp(){document.body.classList.add("phone");resetBtn.hidden=true;pr
  c.on("connect",()=>{up=true;c.subscribe(pbase+"/st",{qos:1});lastJoin=0;sayJoin();draw()});
  c.on("close",()=>{up=false});c.on("error",()=>{});
  c.on("message",(t,p)=>{let m;try{m=JSON.parse(p.toString())}catch(e){return}if(!m||typeof m!=="object"||!m.ph)return;st=m;
-  if(st.run)endAt=Date.now()+st.left*1000;if(!st.names||!st.names[pid])sayJoin();draw()});
+  if(st.run)endAt=Date.now()+st.left*1000;if(st.names&&st.names[pid])acked=true;else if(acked&&st.pick){acked=false;team=null;try{localStorage.removeItem("jv-team-"+room)}catch(e){}}
+  if(!st.names||!st.names[pid])sayJoin();draw()});
  draw()}
 
 /* ---------- Nupud ja klahvid ---------- */
 resetBtn.addEventListener("click",()=>{if(!armed){armed=true;resetBtn.textContent="Kindel? Vajuta uuesti";return}
- hush();tRun=false;const k=S;S=FRESH();Object.assign(S,{teams:k.teams,secs:k.secs,mode:k.mode,room:k.room,phones:k.phones,off:k.off});save();render()});
+ hush();tRun=false;const k=S;S=FRESH();Object.assign(S,{teams:k.teams,secs:k.secs,mode:k.mode,room:k.room,phones:k.phones,off:k.off,grp:k.grp,av:k.av});save();render()});
 addEventListener("keydown",e=>{if(JOIN||e.target.closest("input,button,a"))return;
  if((e.key===" "||e.key==="Enter"||e.key==="ArrowRight")&&primary){e.preventDefault();audio();primary()}
  else if(e.key==="ArrowLeft"&&S.phase!=="setup"){e.preventDefault();back()}});
@@ -620,6 +692,7 @@ addEventListener("keydown",e=>{if(JOIN||e.target.closest("input,button,a"))retur
 function boot(d){let got=d&&d.phase?d:null;
  if(!got){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.phase)got=j}catch(e){}}
  if(got&&Array.isArray(got.teams)){S=Object.assign(FRESH(),got);S.r|=0;S.i|=0;
+  ROUNDS[WHO].qs=Array.isArray(S.who)?S.who:[];
   if(S.phase!=="setup"&&!(Array.isArray(S.order)&&ROUNDS[S.order[S.r]]&&S.teams.length))S.phase="setup";
   if(S.phase!=="setup"&&!curR().qs[S.i])S.i=0}
  if(!S.room)S.room=rand(6);save();
