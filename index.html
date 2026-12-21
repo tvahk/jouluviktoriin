@@ -342,7 +342,7 @@ function roll(){if(!audio())return;const n=ac.sampleRate*.04|0,b=ac.createBuffer
 function fanfare(){if(!audio())return;const t=ac.currentTime;[[523,0],[659,.15],[784,.3],[1047,.45],[784,.7],[1047,.85]].forEach(([f,d])=>tone(f,t+d,d>.8?1.4:.3,.2))}
 
 /* ---------- Olek ---------- */
-const KEY="jouluviktoriin-2026-v4",VER="Versioon 10";
+const KEY="jouluviktoriin-2026-v4",VER="Versioon 11";
 const FRESH=()=>({phase:"setup",r:0,i:0,teams:["Päkapikud","Põhjapõdrad","Lumememmed"],secs:30,won:{},adj:[],mode:"paper",room:"",phones:{},ans:{},at:{},pt:{},av:[],jok:{},emo:{},q0:{},sp:null,sv:{},who:[],tbT:[],tbDone:false,grp:false,off:[],order:[]});
 let S=FRESH(),primary=null,nShown=5,rolling=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -397,6 +397,7 @@ function pubState(){if(!mq||mqState!=="ok"||S.mode!=="phone")return;const R=curR
   st.pts={};for(const p in S.phones){const t=S.phones[p],v=(S.ans[k]||{})[t];st.right[p]=(S.won[k]||[]).includes(t);st.pts[p]=st.right[p]?ptFull(k,t):0;if(v!=null)st.got[p]=showV(Q,R,v)}}
  try{mq.publish(base()+"/st",JSON.stringify(st),{retain:true,qos:1})}catch(e){}}
 function handleIn(m){if(S.mode!=="phone"||typeof m.pid!=="string")return;const pid=m.pid.slice(0,20);
+ if(m.t==="hi"){pubState();return}
  if(m.t==="join"&&S.grp){const t=m.team|0,cur=S.phones[pid];if(!(m.team>=0)||!S.teams[t]||cur===t||(cur!=null&&S.teams[cur]&&S.phase!=="setup"))return;
   S.phones[pid]=t;if(!S.av[t])S.av[t]=AV[t%AV.length];save();
   if(S.phase==="setup"&&stage.contains(document.activeElement)&&document.activeElement.tagName==="INPUT"){drawCnt();pubState()}else if(S.phase==="q"||S.phase==="a"){drawGot();pubState()}else render();return}
@@ -617,19 +618,20 @@ function phoneApp(){document.body.classList.add("phone");resetBtn.hidden=true;pr
  const room=JOIN.replace(/[^a-z0-9]/gi,"").slice(0,12),pbase="jv26/"+room;
  let pid="",name="",team=null,acked=false,av=Math.random()*AV.length|0;try{pid=localStorage.getItem("jv-pid")||"";name=localStorage.getItem("jv-name-"+room)||"";const tv=localStorage.getItem("jv-team-"+room);if(tv!=null&&tv!=="")team=+tv;const a=localStorage.getItem("jv-av");if(a!=null&&AV[+a])av=+a}catch(e){}
  if(!pid){pid=rand(12);try{localStorage.setItem("jv-pid",pid)}catch(e){}}
- let st=null,c=null,up=false,sig=null,sent={},draft="",endAt=0,lastJoin=0,svDraft=[];
+ let upAt=0,st=null,c=null,up=false,sig=null,sent={},draft="",endAt=0,lastJoin=0,svDraft=[];
  const pub=o=>{if(c&&up)try{c.publish(pbase+"/in",JSON.stringify(Object.assign({pid},o)),{qos:1})}catch(e){}};
  const sayJoin=()=>{if(st&&st.pick&&team==null)return;if(name&&Date.now()-lastJoin>2500){lastJoin=Date.now();pub({t:"join",name,av,team})}};
  const send=v=>{sent[st.key]=v;pub({t:"ans",key:st.key,v})};
  function draw(){const me=st&&st.names?st.names[pid]:null,pts=st&&st.sc?st.sc[pid]:null;
   if(st&&!st.pick&&team!=null){team=null;try{localStorage.removeItem("jv-team-"+room)}catch(e){}}
   const nj=!name||!!(st&&st.pick&&team==null);
-  const s=nj?"join|"+up+"|"+(st?JSON.stringify(st.pick||0):"nost"):[up,name,st&&st.ph,st&&st.key,st&&st.open,st&&st.right&&st.right[pid],st&&st.pts&&st.pts[pid],st&&st.jm&&st.jm[pid],st&&st.ju&&st.ju[pid],st&&st.svd&&st.svd[pid],st&&st.no&&st.no[pid],st&&st.ph!=="q"&&st.ph!=="a"?JSON.stringify(st.all):"",st&&st.aw?JSON.stringify(st.aw[pid]):"",me,pts].join("|");
+  const late=up&&Date.now()-upAt>=3000;
+  const s=nj?"join|"+up+"|"+(st?JSON.stringify(st.pick||0):"nost"+late):[up,name,st&&st.ph,st&&st.key,st&&st.open,st&&st.right&&st.right[pid],st&&st.pts&&st.pts[pid],st&&st.jm&&st.jm[pid],st&&st.ju&&st.ju[pid],st&&st.svd&&st.svd[pid],st&&st.no&&st.no[pid],st&&st.ph!=="q"&&st.ph!=="a"?JSON.stringify(st.all):"",st&&st.aw?JSON.stringify(st.aw[pid]):"",me,pts].join("|");
   if(s===sig)return;sig=s;stage.replaceChildren();stage.className="in";
   where.textContent=name?(me||name)+(pts!=null?": "+pts+" p":""):"";
   if(nj){where.textContent="";stage.append(el("p","eyebrow","Jõuluviktoriin"));
-   if(!st){stage.append(el("p","lead",up?"Ootan mängujuhti…":"Ühendan…"));return}
-   if(st.pick){stage.append(el("h1","headline","Vali oma paar"),el("p","lead","Mängujuht on paarid ette valmistanud. Paari mõlemad liikmed võivad liituda oma telefoniga."));
+   if(!st&&!late){stage.append(el("p","lead","Ühendan…"));return}
+   if(st&&st.pick){stage.append(el("h1","headline","Vali oma paar"),el("p","lead","Mängujuht on paarid ette valmistanud. Paari mõlemad liikmed võivad liituda oma telefoniga."));
     const w=el("div","pbtns");st.pick.forEach((n,i)=>w.append(btn(String(n)||"Paar "+(i+1),null,()=>{team=i;name=String(n)||"Paar "+(i+1);try{localStorage.setItem("jv-name-"+room,name);localStorage.setItem("jv-team-"+room,i)}catch(e){}lastJoin=0;sayJoin();draw()})));
     stage.append(w,el("p","small",VER));return}
    stage.append(el("h1","headline","Liitu mänguga"),el("p","lead","Kirjuta oma nimi või võistkonna nimi."));
@@ -674,7 +676,8 @@ function phoneApp(){document.body.classList.add("phone");resetBtn.hidden=true;pr
  if(!window.mqtt){stage.replaceChildren(el("p","lead","Ühendust ei saanud luua. Laadi leht uuesti."));return}
  const bar=el("div","react");EMO.forEach((e,i)=>{const b=btn(e,null,()=>{if(name)pub({t:"emo",e:i});b.classList.remove("hit");void b.offsetWidth;b.classList.add("hit")});b.setAttribute("aria-label","Saada reaktsioon "+e);bar.append(b)});document.body.append(bar);
  c=mqtt.connect(TEST||BROKERS[(P.get("b")|0)%BROKERS.length],{clientId:"jvp"+rand(10),keepalive:30,reconnectPeriod:2000,connectTimeout:8000});
- c.on("connect",()=>{up=true;c.subscribe(pbase+"/st",{qos:1});lastJoin=0;sayJoin();draw()});
+ c.on("connect",()=>{up=true;upAt=Date.now();c.subscribe(pbase+"/st",{qos:1},()=>{if(!st)pub({t:"hi"});lastJoin=0;sayJoin()});draw();setTimeout(draw,3200)});
+ setInterval(()=>{if(!up)return;if(!st)pub({t:"hi"});else if(name&&!(st.names&&st.names[pid]))sayJoin()},2500);
  c.on("close",()=>{up=false});c.on("error",()=>{});
  c.on("message",(t,p)=>{let m;try{m=JSON.parse(p.toString())}catch(e){return}if(!m||typeof m!=="object"||!m.ph)return;st=m;
   if(st.run)endAt=Date.now()+st.left*1000;if(st.names&&st.names[pid])acked=true;else if(acked&&st.pick){acked=false;team=null;try{localStorage.removeItem("jv-team-"+room)}catch(e){}}
